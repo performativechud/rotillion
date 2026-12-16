@@ -1,34 +1,24 @@
 const BANK_URL = 'https://raw.githubusercontent.com/performativechud/rotillion/main/data/bank.json'
 
-type Row = { id: number; answers: Record<string, number> }
-let bank: Row[] | null = null
-let known: Map<string, number> | null = null
+type Row = { id: number; text: string; answers: Record<string, number> }
 
-async function getBank(): Promise<Row[]> {
-  if (!bank) {
-    const res = await fetch(BANK_URL)
-    if (!res.ok) throw new Error('bank unavailable')
-    bank = (await res.json()) as Row[]
-  }
-  return bank
+let cache: Promise<{ rows: Row[]; byId: Map<number, Row> }> | null = null
+
+async function load() {
+  const res = await fetch(BANK_URL)
+  if (!res.ok) throw new Error(`bank unavailable (${res.status})`)
+  const rows = (await res.json()) as Row[]
+  return { rows, byId: new Map(rows.map((row) => [row.id, row])) }
 }
 
-// Every accepted name in the bank, so a real brainrot answer still scores when
-// the prompt's own alias list did not happen to include it.
-async function getKnown(): Promise<Map<string, number>> {
-  if (known) return known
-  const map = new Map<string, number>()
-  for (const row of await getBank()) {
-    for (const [name, tier] of Object.entries(row.answers)) {
-      const cur = map.get(name)
-      if (cur === undefined || tier < cur) map.set(name, tier)
-    }
-  }
-  known = map
-  return map
+function getBank() {
+  if (!cache) cache = load().catch((e) => ((cache = null), Promise.reject(e)))
+  return cache
 }
 
-function normalize(raw: string): string {
+// Same rule as data/types.ts. Copied because Vercel compiles api/ on its own,
+// and tests/scoring.test.ts fails if the two ever disagree.
+export function normalize(raw: string): string {
   return raw
     .toLowerCase()
     .normalize('NFD')
@@ -39,36 +29,36 @@ function normalize(raw: string): string {
     .replace(/^the /, '')
 }
 
+// Scores against the prompt's own accepted names only: the prompt's condition
+// is what makes an answer valid, so names from other prompts never count.
+export function scoreAnswer(answers: Record<string, number>, raw: string): number {
+  const key = normalize(raw)
+  if (!key) return 0
+  const exact = answers[key]
+  if (exact) return exact
+  // Whole-word partial match, e.g. "tralalero" for "tralalero tralala".
+  if (key.length < 4) return 0
+  const guess = ` ${key} `
+  for (const [name, tier] of Object.entries(answers)) {
+    if (name.length < 4) continue
+    const full = ` ${name} `
+    if (full.includes(guess) || guess.includes(full)) return tier
+  }
+  return 0
+}
+
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' })
   const { id, answer } = req.body ?? {}
   if (typeof id !== 'number' || typeof answer !== 'string')
     return res.status(400).json({ error: 'id and answer required' })
   try {
-    const rows = await getBank()
-    const prompt = rows[id]
-    const key = normalize(answer)
-    let tier = 0
-    if (prompt && key) {
-      tier = prompt.answers[key] ?? 0
-      if (!tier) {
-        const exact = (await getKnown()).get(key)
-        if (exact) tier = exact
-        else {
-          // Partial name, e.g. "tralalero" for "tralalero tralala".
-          for (const [name, t] of Object.entries(prompt.answers)) {
-            if (key.length < 4) break
-            if (name.includes(key) || key.includes(name)) {
-              tier = t
-              break
-            }
-          }
-        }
-      }
-    }
+    const { byId } = await getBank()
+    const prompt = byId.get(id)
+    const tier = prompt ? scoreAnswer(prompt.answers, answer) : 0
     res.setHeader('Cache-Control', 'no-store')
     return res.status(200).json({ tier, points: tier, depth: tier * 10 })
   } catch (e) {
-    return res.status(500).json({ error: String(e) })
+    return res.status(503).json({ error: String(e) })
   }
 }

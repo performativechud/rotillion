@@ -2,15 +2,21 @@ const BANK_URL = 'https://raw.githubusercontent.com/performativechud/rotillion/m
 const DAY_MS = 86_400_000
 
 type Row = { id: number; text: string }
-let bank: Row[] | null = null
+let cache: Promise<Row[]> | null = null
 
-async function getBank(): Promise<Row[]> {
-  if (!bank) {
-    const res = await fetch(BANK_URL)
-    if (!res.ok) throw new Error('bank unavailable')
-    bank = (await res.json()) as Row[]
+function getBank(): Promise<Row[]> {
+  if (!cache) {
+    cache = fetch(BANK_URL)
+      .then((res) => {
+        if (!res.ok) throw new Error(`bank unavailable (${res.status})`)
+        return res.json() as Promise<Row[]>
+      })
+      .catch((e) => {
+        cache = null // retry on the next request instead of caching the failure
+        throw e
+      })
   }
-  return bank
+  return cache
 }
 
 export default async function handler(_req: any, res: any) {
@@ -25,6 +31,6 @@ export default async function handler(_req: any, res: any) {
     res.setHeader('Cache-Control', 'no-store')
     res.status(200).json({ day, prompts })
   } catch (e) {
-    res.status(500).json({ error: String(e) })
+    res.status(503).json({ error: String(e) })
   }
 }

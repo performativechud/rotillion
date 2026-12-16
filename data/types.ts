@@ -16,8 +16,6 @@ export type Prompt = {
   answers: Record<string, Tier>
 }
 
-export const POINTS: Tier[] = [10, 15, 30, 60, 85, 100]
-
 export function normalize(raw: string): string {
   return raw
     .toLowerCase()

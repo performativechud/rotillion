@@ -8,7 +8,7 @@ type Run = { id: number; text: string; answer: string; tier: Tier | 0; points: n
 const READ_SECONDS = 3
 const TYPE_SECONDS = 25
 
-const ART = 'https://raw.githubusercontent.com/performativechud/rotillion/main/public/chars/'
+const ART = '/chars/'
 
 const LADDER: Record<Tier, { name: string; emoji: string; img: string }> = {
   10: { name: 'NPC', emoji: '🫥', img: ART + 'npc.png' },
@@ -184,9 +184,11 @@ function PromptCard({
   const [rejects, setRejects] = useState<string[]>([])
   const [result, setResult] = useState<Scored | null>(null)
   const [sent, setSent] = useState('')
+  const [checking, setChecking] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const inFlight = useRef(false)
   const settled = useRef(false)
+  const pendingFinal = useRef(false)
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -213,13 +215,20 @@ function PromptCard({
   }, [phase])
 
   async function submit(final: boolean) {
-    if (settled.current || inFlight.current) return
+    if (settled.current) return
+    // A submit that lands mid-request is remembered instead of dropped, so the
+    // clock running out during a guess still ends the round.
+    if (inFlight.current) {
+      if (final) pendingFinal.current = true
+      return
+    }
     const text = answer.trim()
     if (!final && !text) {
       inputRef.current?.focus()
       return
     }
     inFlight.current = true
+    setChecking(true)
     let s: Scored
     try {
       s = await postAnswer(prompt.id, text)
@@ -227,9 +236,12 @@ function PromptCard({
       s = { tier: 0, points: 0, depth: 0 }
     }
     inFlight.current = false
+    setChecking(false)
+    const finishing = final || pendingFinal.current
+    pendingFinal.current = false
     // Unknown answer: the cave did not recognise it. Keep the clock running and
     // let the player guess again instead of eating the round.
-    if (!s.tier && !final) {
+    if (!s.tier && !finishing) {
       setRejects((prev) => (text ? [...prev, text].slice(-3) : prev))
       setAnswer('')
       inputRef.current?.focus()
@@ -282,9 +294,10 @@ function PromptCard({
                 autoCapitalize="off"
                 spellCheck={false}
                 maxLength={80}
+                disabled={checking}
                 aria-label="Your answer"
               />
-              <button className="btn btn-lock" type="submit">
+              <button className="btn btn-lock" type="submit" disabled={checking}>
                 Lock
               </button>
             </div>
@@ -301,7 +314,7 @@ function PromptCard({
             </button>
           </div>
           {rejects.length > 0 && (
-            <p className="retry">
+            <p className="retry" role="status">
               Not in the cave — guess again.
               <span>{rejects.join(' · ')}</span>
             </p>
@@ -326,7 +339,7 @@ function End({
   const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('')
   const total = runs.reduce((s, r) => s + r.points * 10, 0)
   const best = runs.reduce<Tier | 0>((m, r) => (r.tier > m ? r.tier : m), 0)
-  const title = TIER_LABEL[best]
+  const title = best ? TIER_LABEL[best] : 'Plankton'
 
   return (
     <section className="end">

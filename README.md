@@ -9,8 +9,10 @@ Daily brainrot rarity game. 7 prompts a day, 25 s each, typed answers. Rarer ans
 - `data/entities.ts` — ~294 curated brainrot entities with rarity tier (10/15/30/60/85/100).
 - `scripts/build-bank.ts` — combinatorial generator expands entities into prompts. Each prompt stores its accepted-answer map (canonical + aliases → tier). Output: `data/bank.json` (~1,191 prompts ≈ 170 days of unique daily sets, not 100k+).
 - `api/daily.ts` — returns today's 7 prompts, deterministic from date. Served as a Vercel serverless function.
-- `api/answer.ts` — validates a submitted answer against the bank, returns tier/points. Answer table stays server-side.
+- `api/answer.ts` — scores a submitted answer. It only accepts names listed on that prompt (exact, or a whole-word partial like `tralalero` for `tralalero tralala`). Unknown answers score 0 and the player may guess again until the clock runs out.
 - `src/App.tsx` — React UI: title, timer, reveal with ladder character, dive log, share grid.
+
+**Note:** this repo is public and the functions read `data/bank.json` from its raw URL, so the answer bank is public too. The answers are not a secret; do not treat the score as an anti-cheat measure.
 
 ## Rarity ladder
 
@@ -29,10 +31,11 @@ Daily brainrot rarity game. 7 prompts a day, 25 s each, typed answers. Rarer ans
 bun run bank     # regenerate data/bank.json
 bun run dev      # vite dev server with API middleware
 bun run build    # bank + tsc + vite build
+bun test         # scoring rules (tests/scoring.test.ts)
 ```
 
 ## Deploy notes
 
 The current production deployment was created by uploading the API/package files and cloning this repo at build time (`github.com/performativechud/rotillion`). GitHub pushes do **not** auto-deploy yet. To ship changes, either link the Vercel project to the repo (Settings → Git) or re-run the file deploy with a fresh build.
 
-Character images: sourced from Wikimedia Commons (Tung Tung Sahur, Tralalero Tralala, Skibidi Toilet, NPC face) and cropped from the Commons *Italian brainrot characters* image (Patapim, Bombardiro). These are third-party meme images — check licensing/takedown exposure before promotion.
+Character images: `public/chars/` and served from the site itself (`dist/chars/`). Sourced from Wikimedia Commons (Tung Tung Sahur, Tralalero Tralala, Skibidi Toilet, NPC face) and cropped from the Commons *Italian brainrot characters* image (Patapim, Bombardiro). These are third-party meme images — check licensing/takedown exposure before promotion.
