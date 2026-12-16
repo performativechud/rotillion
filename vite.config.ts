@@ -32,7 +32,9 @@ function apiPlugin(): Plugin {
             return
           }
           ;(req as any).query = Object.fromEntries(new URL(req.url!, 'http://x').searchParams)
-          handler(req, r)
+          Promise.resolve(handler(req, r)).catch((e) => {
+            if (!r.writableEnded) r.status(500).json({ error: String(e) })
+          })
         })
       })
     },
