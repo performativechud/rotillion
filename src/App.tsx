@@ -8,13 +8,15 @@ type Run = { id: number; text: string; answer: string; tier: Tier | 0; points: n
 const READ_SECONDS = 3
 const TYPE_SECONDS = 25
 
+const ART = 'https://raw.githubusercontent.com/performativechud/rotillion/main/public/chars/'
+
 const LADDER: Record<Tier, { name: string; emoji: string; img: string }> = {
-  10: { name: 'NPC', emoji: '🫥', img: '/chars/npc.png' },
-  15: { name: 'Skibidi Toilet', emoji: '🚽', img: '/chars/skibidi.png' },
-  30: { name: 'Brr Brr Patapim', emoji: '🌲', img: '/chars/patapim.webp' },
-  60: { name: 'Bombardiro Crocodilo', emoji: '✈️', img: '/chars/bombardiro.webp' },
-  85: { name: 'Tralalero Tralala', emoji: '🦈', img: '/chars/tralalero.webp' },
-  100: { name: 'Tung Tung Tung Sahur', emoji: '🥁', img: '/chars/tungtung.png' },
+  10: { name: 'NPC', emoji: '🫥', img: ART + 'npc.png' },
+  15: { name: 'Skibidi Toilet', emoji: '🚽', img: ART + 'skibidi.png' },
+  30: { name: 'Brr Brr Patapim', emoji: '🌲', img: ART + 'patapim.webp' },
+  60: { name: 'Bombardiro Crocodilo', emoji: '✈️', img: ART + 'bombardiro.webp' },
+  85: { name: 'Tralalero Tralala', emoji: '🦈', img: ART + 'tralalero.webp' },
+  100: { name: 'Tung Tung Tung Sahur', emoji: '🥁', img: ART + 'tungtung.png' },
 }
 
 const TIER_LABEL: Record<Tier | 0, string> = {
