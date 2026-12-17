@@ -47,6 +47,16 @@ export function scoreAnswer(answers: Record<string, number>, raw: string): numbe
   return 0
 }
 
+// One sample per tier, rarest first, so the reveal teaches the range.
+export function examples(answers: Record<string, number>, n = 3) {
+  const byTier = new Map<number, string>()
+  for (const [name, tier] of Object.entries(answers)) if (!byTier.has(tier)) byTier.set(tier, name)
+  return [...byTier.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, n)
+    .map(([tier, name]) => ({ name, tier }))
+}
+
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' })
   const { id, answer } = req.body ?? {}
@@ -57,7 +67,12 @@ export default async function handler(req: any, res: any) {
     const prompt = byId.get(id)
     const tier = prompt ? scoreAnswer(prompt.answers, answer) : 0
     res.setHeader('Cache-Control', 'no-store')
-    return res.status(200).json({ tier, points: tier, depth: tier * 10 })
+    return res.status(200).json({
+      tier,
+      points: tier,
+      depth: tier * 10,
+      examples: prompt ? examples(prompt.answers) : [],
+    })
   } catch (e) {
     return res.status(503).json({ error: String(e) })
   }

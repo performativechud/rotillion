@@ -366,6 +366,18 @@ input:focus {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+.examples {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  max-width: 32ch;
+}
+.archive-link {
+  color: var(--cyan);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
 
 .char {
   display: flex;

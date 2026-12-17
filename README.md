@@ -2,14 +2,14 @@
 
 Daily brainrot rarity game. 7 prompts a day, 25 s each, typed answers. Rarer answers = deeper cave = more points.
 
-**Live:** https://rotillion.vercel.app
+**Live:** https://rotillion.vercel.app — past days: `https://rotillion.vercel.app/?day=10`
 
 ## How it works
 
 - `data/entities.ts` — ~294 curated brainrot entities with rarity tier (10/15/30/60/85/100).
 - `scripts/build-bank.ts` — combinatorial generator expands entities into prompts. Each prompt stores its accepted-answer map (canonical + aliases → tier). Output: `data/bank.json` (~1,191 prompts ≈ 170 days of unique daily sets, not 100k+).
-- `api/daily.ts` — returns today's 7 prompts, deterministic from date. Served as a Vercel serverless function.
-- `api/answer.ts` — scores a submitted answer. It only accepts names listed on that prompt (exact, or a whole-word partial like `tralalero` for `tralalero tralala`). Unknown answers score 0 and the player may guess again until the clock runs out.
+- `api/daily.ts` — returns a day's 7 prompts, deterministic from date. `?day=N` replays any past day (1..today); missing or junk falls back to today.
+- `api/answer.ts` — scores a submitted answer. It only accepts names listed on that prompt (exact, or a whole-word partial like `tralalero` for `tralalero tralala`), and returns up to 3 sample answers so the reveal can show the range. Unknown answers score 0 and the player may guess again until the clock runs out.
 - `src/App.tsx` — React UI: title, timer, reveal with ladder character, dive log, share grid.
 
 **Note:** this repo is public and the functions read `data/bank.json` from its raw URL, so the answer bank is public too. The answers are not a secret; do not treat the score as an anti-cheat measure.

@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 
 type Prompt = { id: number; text: string }
 type Tier = 10 | 15 | 30 | 60 | 85 | 100
-type Scored = { tier: Tier | 0; points: number; depth: number }
+type Scored = {
+  tier: Tier | 0
+  points: number
+  depth: number
+  examples?: { name: string; tier: number }[]
+}
 type Run = { id: number; text: string; answer: string; tier: Tier | 0; points: number }
 
 const READ_SECONDS = 3
@@ -67,16 +72,20 @@ function Character({ tier, big }: { tier: Tier; big?: boolean }) {
 export default function App() {
   const [screen, setScreen] = useState<'title' | 'play' | 'end'>('title')
   const [day, setDay] = useState(1)
+  const [today, setToday] = useState(1)
   const [prompts, setPrompts] = useState<Prompt[]>([])
   const [index, setIndex] = useState(0)
   const [runs, setRuns] = useState<Run[]>([])
   const [error, setError] = useState('')
 
   useEffect(() => {
-    fetch('/api/daily')
+    const asked = Number(new URLSearchParams(location.search).get('day'))
+    const q = Number.isInteger(asked) && asked > 0 ? `?day=${asked}` : ''
+    fetch('/api/daily' + q)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('daily failed'))))
       .then((d) => {
         setDay(d.day)
+        setToday(d.today ?? d.day)
         setPrompts(d.prompts)
       })
       .catch(() => setError('Could not reach the cave. Refresh to retry.'))
@@ -114,8 +123,14 @@ export default function App() {
               </button>
             )}
             <p className="fineprint">
-              Day {day} · {prompts.length || 7} prompts · {TYPE_SECONDS}s each · one in a tung is the bottom
+              {day === today ? `Day ${day}` : `Archive · day ${day}`} · {prompts.length || 7} prompts ·{' '}
+              {TYPE_SECONDS}s each · one in a tung is the bottom
             </p>
+            {day !== today && (
+              <a className="archive-link" href="/">
+                Play today instead
+              </a>
+            )}
             <div className="ladder-preview" aria-label="Rarity ladder">
               {([10, 15, 30, 60, 85, 100] as Tier[]).map((t) => (
                 <span key={t} title={LADDER[t].name}>
@@ -267,6 +282,12 @@ function PromptCard({
         <div className="accepted">
           {tier ? `“${sent || '—'}” counts.` : `“${sent || 'no answer'}” — not in the cave.`}
         </div>
+        {result.examples && result.examples.length > 0 && (
+          <p className="examples">
+            {tier ? 'Also counted' : 'Would have counted'}:{' '}
+            {result.examples.map((e) => `${e.name} (${e.tier})`).join(' · ')}
+          </p>
+        )}
       </div>
     )
   }
