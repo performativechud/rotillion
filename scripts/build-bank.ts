@@ -122,6 +122,8 @@ for (const k of kinds) {
   // two traits
   for (let i = 0; i < traits.length; i++) {
     for (let j = i + 1; j < traits.length; j++) {
+      // "comes from the internet and comes from short-form video" reads badly
+      if (TRAIT_PHRASE[traits[i]].split(' ')[0] === TRAIT_PHRASE[traits[j]].split(' ')[0]) continue
       const hits = pool.filter((e) => e.t.includes(traits[i]) && e.t.includes(traits[j]))
       if (hits.length >= 3)
         add(`Name a ${label} that ${TRAIT_PHRASE[traits[i]]} and ${TRAIT_PHRASE[traits[j]]}.`, hits)
@@ -171,6 +173,57 @@ for (const k of kinds) {
       if (hits.length >= 3)
         add(
           `Name a ${label} that ${TRAIT_PHRASE[trait]} and whose name contains the letter "${letter.toUpperCase()}".`,
+          hits,
+        )
+    }
+  }
+
+  // letters + length
+  for (const letter of letters) {
+    for (let len = 4; len <= 13; len++) {
+      const hits = pool.filter(
+        (e) =>
+          normalize(e.n).includes(letter) && normalize(e.n).replace(/ /g, '').length === len,
+      )
+      if (hits.length >= 3)
+        add(
+          `Name a ${label} whose name contains the letter "${letter.toUpperCase()}" and has exactly ${len} letters.`,
+          hits,
+        )
+    }
+    for (const words of [1, 2, 3]) {
+      const hits = pool.filter(
+        (e) => normalize(e.n).includes(letter) && normalize(e.n).split(' ').length === words,
+      )
+      if (hits.length >= 3)
+        add(
+          `Name a ${label} whose name contains the letter "${letter.toUpperCase()}" and is ${
+            words === 1 ? 'one word' : words === 2 ? 'two words' : 'three words'
+          } long.`,
+          hits,
+        )
+    }
+  }
+
+  // trait + length / word count
+  for (const trait of traits) {
+    const tagged = pool.filter((e) => e.t.includes(trait))
+    if (tagged.length < 6) continue
+    for (let len = 5; len <= 12; len++) {
+      const hits = tagged.filter((e) => normalize(e.n).replace(/ /g, '').length === len)
+      if (hits.length >= 3)
+        add(
+          `Name a ${label} that ${TRAIT_PHRASE[trait]} and whose name has exactly ${len} letters.`,
+          hits,
+        )
+    }
+    for (const words of [1, 2, 3]) {
+      const hits = tagged.filter((e) => normalize(e.n).split(' ').length === words)
+      if (hits.length >= 3)
+        add(
+          `Name a ${label} that ${TRAIT_PHRASE[trait]} and whose name is ${
+            words === 1 ? 'one word' : words === 2 ? 'two words' : 'three words'
+          } long.`,
           hits,
         )
     }

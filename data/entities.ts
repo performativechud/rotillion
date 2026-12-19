@@ -314,4 +314,44 @@ export const entities: Entity[] = [
   { n: 'Dude Perfect', k: 'person', tier: 85, t: ['youtube', 'internet', 'male', 'sport'] },
   { n: 'Livvy Dunne', k: 'person', tier: 85, t: ['internet', 'female', 'sport'] },
   { n: 'Baby Gronk', k: 'person', tier: 85, t: ['internet', 'male', 'sport'] },
+
+  // ---- sounds: meme audio ----
+  { n: 'Roblox Oof', k: 'sound', tier: 30, a: ['oof', 'roblox oof sound'], t: ['internet', 'game', 'old', 'loud', 'video'] },
+  { n: 'Minecraft Hurt Sound', k: 'sound', tier: 60, a: ['minecraft hurt', 'ow sound'], t: ['game', 'internet', 'old', 'loud'] },
+  { n: 'Metal Pipe Falling', k: 'sound', tier: 60, a: ['metal pipe'], t: ['metal', 'loud', 'internet', 'video', 'scary'] },
+  { n: 'Discord Ping', k: 'sound', tier: 30, a: ['discord notification'], t: ['internet', 'loud', 'screen'] },
+  { n: 'Windows XP Error', k: 'sound', tier: 85, a: ['windows xp error', 'xp error'], t: ['old', 'internet', 'loud', 'screen'] },
+  { n: 'Nintendo Wii Theme', k: 'sound', tier: 85, a: ['wii theme', 'wii music'], t: ['game', 'music', 'old'] },
+  { n: 'Kirby Victory Dance', k: 'sound', tier: 85, a: ['kirby victory'], t: ['game', 'music', 'old', 'loud'] },
+  { n: 'Prowler Sound', k: 'sound', tier: 100, a: ['prowler'], t: ['internet', 'video', 'loud', 'scary'] },
+  { n: 'Screaming Goat', k: 'sound', tier: 85, a: ['goat scream'], t: ['animal', 'loud', 'internet', 'video'] },
+  { n: 'Sad Trombone', k: 'sound', tier: 30, t: ['music', 'loud', 'old'] },
+  { n: 'Air Horn', k: 'sound', tier: 30, t: ['loud', 'internet', 'video'] },
+  { n: 'Fart With Reverb', k: 'sound', tier: 85, a: ['fart'], t: ['internet', 'video', 'loud'] },
+
+  // ---- objects: props that show up in edits ----
+  { n: 'Metal Pipe', k: 'object', tier: 60, t: ['metal', 'round', 'loud'] },
+  { n: 'Plunger', k: 'object', tier: 30, t: ['bathroom', 'round', 'plastic'] },
+  { n: 'Diamond Sword', k: 'object', tier: 60, a: ['diamond sword minecraft'], t: ['metal', 'weapon', 'game'] },
+  { n: 'Golden Apple', k: 'object', tier: 60, t: ['food', 'game', 'round', 'yellow'] },
+  { n: 'TNT Block', k: 'object', tier: 30, a: ['tnt'], t: ['game', 'red', 'round'] },
+  { n: 'Roblox Head', k: 'object', tier: 30, t: ['game', 'round', 'face', 'yellow', 'plastic'] },
+  { n: 'Among Us Backpack', k: 'object', tier: 60, a: ['among us backpack'], t: ['game', 'small', 'internet'] },
+  { n: 'Big Mac', k: 'object', tier: 15, t: ['food', 'round', 'fastfood', 'warm'] },
+  { n: 'Brainrot Plush', k: 'object', tier: 85, t: ['toy', 'small', 'internet', 'repeated'] },
+
+  // ---- dances ----
+  { n: 'Carlton Dance', k: 'dance', tier: 60, a: ['carlton'], t: ['internet', 'action', 'old', 'music'] },
+  { n: 'Whip Nae Nae', k: 'dance', tier: 60, a: ['whip nae nae'], t: ['internet', 'action', 'music', 'old'] },
+  { n: 'Harlem Shake', k: 'dance', tier: 60, t: ['internet', 'action', 'music', 'old', 'repeated'] },
+  { n: 'Cha Cha Slide', k: 'dance', tier: 85, a: ['cha cha slide'], t: ['action', 'music', 'old', 'repeated'] },
+  { n: 'Chicken Dance', k: 'dance', tier: 85, t: ['action', 'music', 'animal', 'old', 'repeated'] },
+
+  // ---- foods and drinks ----
+  { n: 'Prime', k: 'food', tier: 30, a: ['prime drink'], t: ['drink', 'sweet', 'cold', 'internet', 'video'] },
+  { n: 'Feastables', k: 'food', tier: 60, t: ['food', 'sweet', 'internet', 'youtube'] },
+  { n: 'MrBeast Burger', k: 'food', tier: 60, a: ['mrbeast burger'], t: ['food', 'warm', 'fastfood', 'internet', 'youtube'] },
+  { n: 'G Fuel', k: 'food', tier: 60, a: ['gfuel'], t: ['drink', 'sweet', 'internet', 'streamer'] },
+  { n: 'Cotton Candy', k: 'food', tier: 30, t: ['food', 'sweet', 'pink', 'round', 'cold'] },
+  { n: 'Takoyaki', k: 'food', tier: 85, t: ['food', 'round', 'warm'] },
 ]

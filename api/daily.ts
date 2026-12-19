@@ -2,7 +2,7 @@ const BANK_URL = 'https://raw.githubusercontent.com/performativechud/rotillion/m
 const DAY_MS = 86_400_000
 const EPOCH = Date.UTC(2026, 0, 1)
 
-type Row = { id: number; text: string }
+type Row = { id: number; text: string; answers?: Record<string, number> }
 let cache: Promise<Row[]> | null = null
 
 function getBank(): Promise<Row[]> {
@@ -34,6 +34,7 @@ function seeded(seed: number) {
 
 // The bank is generated in template families, so taking 7 in a row repeats the
 // same prompt shape all day. Shuffle by day instead and the set looks mixed.
+// Prompts also avoid sharing an answer, so one name never pays twice in a run.
 function pick(rows: Row[], day: number): Row[] {
   const rand = seeded(day * 2654435761)
   const idx = rows.map((_, i) => i)
@@ -41,7 +42,21 @@ function pick(rows: Row[], day: number): Row[] {
     const j = Math.floor(rand() * (i + 1))
     ;[idx[i], idx[j]] = [idx[j], idx[i]]
   }
-  return idx.slice(0, 7).map((i) => rows[i])
+  const picked: Row[] = []
+  const used = new Set<string>()
+  for (const i of idx) {
+    if (picked.length === 7) break
+    const keys = Object.keys(rows[i].answers ?? {})
+    if (keys.some((k) => used.has(k))) continue
+    keys.forEach((k) => used.add(k))
+    picked.push(rows[i])
+  }
+  // Fallback: the bank is large, but never return a short set.
+  for (const i of idx) {
+    if (picked.length === 7) break
+    if (!picked.includes(rows[i])) picked.push(rows[i])
+  }
+  return picked
 }
 
 export default async function handler(req: any, res: any) {
