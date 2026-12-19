@@ -44,6 +44,115 @@ const TIER_EMOJI: Record<Tier | 0, string> = {
   100: '🥁',
 }
 
+const TIER_COLOR: Record<Tier | 0, string> = {
+  0: '#22385c',
+  10: '#5b6b8c',
+  15: '#ffce54',
+  30: '#7dff9c',
+  60: '#ff9f43',
+  85: '#66e0ff',
+  100: '#ff5ea8',
+}
+
+type Stats = { last: number; streak: number; best: number; plays: number }
+const STATS_KEY = 'rotillion:stats'
+
+function readStats(today: number): Stats | null {
+  try {
+    const raw = localStorage.getItem(STATS_KEY)
+    if (!raw) return null
+    const s = JSON.parse(raw) as Stats
+    // A streak only counts while it is still reachable: played today, or yesterday.
+    if (today - s.last > 1) return { ...s, streak: 0 }
+    return s
+  } catch {
+    return null
+  }
+}
+
+function saveRun(day: number, today: number, depth: number): Stats {
+  const prev = readStats(today) ?? { last: 0, streak: 0, best: 0, plays: 0 }
+  // Archive runs are for practice, not for the streak.
+  if (day !== today) return prev
+  const next: Stats = {
+    last: today,
+    streak: prev.last === today ? prev.streak : prev.streak + 1,
+    best: Math.max(prev.best, depth),
+    plays: prev.plays + 1,
+  }
+  try {
+    localStorage.setItem(STATS_KEY, JSON.stringify(next))
+  } catch {
+    /* private mode: stats just do not persist */
+  }
+  return next
+}
+
+async function shareRun(day: number, runs: Run[], total: number, title: string) {
+  const text = `ROTILLION #${day} — ${total} m\n${runs.map((r) => TIER_EMOJI[r.tier]).join('')}\nrotillion.vercel.app`
+  const blob = await drawCard(day, runs, total, title)
+  const file = new File([blob], `rotillion-day-${day}.png`, { type: 'image/png' })
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], text })
+    return 'shared'
+  }
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = file.name
+  a.click()
+  URL.revokeObjectURL(url)
+  await navigator.clipboard?.writeText(text).catch(() => {})
+  return 'downloaded'
+}
+
+function drawCard(day: number, runs: Run[], total: number, title: string): Promise<Blob> {
+  const size = 1080
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const g = c.getContext('2d')!
+  g.fillStyle = '#050a14'
+  g.fillRect(0, 0, size, size)
+  g.strokeStyle = 'rgba(34,56,92,0.5)'
+  g.lineWidth = 2
+  for (let p = 60; p < size; p += 60) {
+    g.beginPath()
+    g.moveTo(p, 0)
+    g.lineTo(p, size)
+    g.moveTo(0, p)
+    g.lineTo(size, p)
+    g.stroke()
+  }
+  g.textAlign = 'center'
+  g.fillStyle = '#66e0ff'
+  g.font = 'bold 96px ui-monospace, monospace'
+  g.fillText('ROTILLION', 540, 190)
+  g.fillStyle = '#7f93b5'
+  g.font = '38px ui-monospace, monospace'
+  g.fillText(`DAY ${day}`, 540, 250)
+  g.fillStyle = '#e8f1ff'
+  g.font = 'bold 132px ui-monospace, monospace'
+  g.fillText(`${total.toLocaleString()} m`, 540, 440)
+  g.fillStyle = '#ffce54'
+  g.font = 'bold 50px ui-monospace, monospace'
+  g.fillText(title.toUpperCase(), 540, 520)
+  const box = 96
+  const gap = 16
+  const width = runs.length * box + (runs.length - 1) * gap
+  let x = (size - width) / 2
+  for (const r of runs) {
+    g.fillStyle = TIER_COLOR[r.tier]
+    g.fillRect(x, 600, box, box)
+    x += box + gap
+  }
+  g.fillStyle = '#7f93b5'
+  g.font = '34px ui-monospace, monospace'
+  g.fillText('rotillion.vercel.app', 540, 860)
+  return new Promise((resolve, reject) =>
+    c.toBlob((b) => (b ? resolve(b) : reject(new Error('card failed'))), 'image/png'),
+  )
+}
+
 async function postAnswer(id: number, answer: string): Promise<Scored> {
   const res = await fetch('/api/answer', {
     method: 'POST',
@@ -77,6 +186,7 @@ export default function App() {
   const [index, setIndex] = useState(0)
   const [runs, setRuns] = useState<Run[]>([])
   const [error, setError] = useState('')
+  const [stats, setStats] = useState<Stats | null>(null)
 
   useEffect(() => {
     const asked = Number(new URLSearchParams(location.search).get('day'))
@@ -87,6 +197,7 @@ export default function App() {
         setDay(d.day)
         setToday(d.today ?? d.day)
         setPrompts(d.prompts)
+        setStats(readStats(d.today ?? d.day))
       })
       .catch(() => setError('Could not reach the cave. Refresh to retry.'))
   }, [])
@@ -102,8 +213,10 @@ export default function App() {
 
   function record(r: Run) {
     setRuns((prev) => [...prev, r])
-    if (index + 1 >= prompts.length) setScreen('end')
-    else setIndex(index + 1)
+    if (index + 1 >= prompts.length) {
+      setStats(saveRun(day, today, depth + r.points * 10))
+      setScreen('end')
+    } else setIndex(index + 1)
   }
 
   return (
@@ -121,6 +234,11 @@ export default function App() {
               <button className="btn" onClick={start} disabled={!prompts.length}>
                 Enter the cave
               </button>
+            )}
+            {stats && stats.streak > 0 && (
+              <p className="streak" aria-label={`${stats.streak} day streak`}>
+                🔥 {stats.streak} day streak · best {stats.best.toLocaleString()} m
+              </p>
             )}
             <p className="fineprint">
               {day === today ? `Day ${day}` : `Archive · day ${day}`} · {prompts.length || 7} prompts ·{' '}
@@ -164,11 +282,11 @@ export default function App() {
           <End
             day={day}
             runs={runs}
+            stats={stats}
             onShare={() => {
               const total = runs.reduce((s, r) => s + r.points * 10, 0)
-              const grid = runs.map((r) => TIER_EMOJI[r.tier]).join('')
-              const text = `ROTILLION #${day} — ${total} m\n${grid}\nrotillion.vercel.app`
-              return navigator.clipboard?.writeText(text) ?? Promise.reject()
+              const best = runs.reduce<Tier | 0>((m, r) => (r.tier > m ? r.tier : m), 0)
+              return shareRun(day, runs, total, best ? TIER_LABEL[best] : 'Plankton')
             }}
             onAgain={start}
           />
@@ -349,15 +467,17 @@ function PromptCard({
 function End({
   day,
   runs,
+  stats,
   onShare,
   onAgain,
 }: {
   day: number
   runs: Run[]
-  onShare: () => Promise<void>
+  stats: Stats | null
+  onShare: () => Promise<string>
   onAgain: () => void
 }) {
-  const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('')
+  const [shared, setShared] = useState<'' | 'shared' | 'downloaded' | 'fail'>('')
   const total = runs.reduce((s, r) => s + r.points * 10, 0)
   const best = runs.reduce<Tier | 0>((m, r) => (r.tier > m ? r.tier : m), 0)
   const title = best ? TIER_LABEL[best] : 'Plankton'
@@ -388,16 +508,27 @@ function End({
           className="btn"
           onClick={() =>
             onShare()
-              .then(() => setCopied('ok'))
-              .catch(() => setCopied('fail'))
+              .then((s) => setShared(s === 'shared' ? 'shared' : 'downloaded'))
+              .catch(() => setShared('fail'))
           }
         >
-          {copied === 'ok' ? 'Copied' : copied === 'fail' ? 'Copy failed' : 'Copy result'}
+          {shared === 'shared'
+            ? 'Shared'
+            : shared === 'downloaded'
+              ? 'Saved'
+              : shared === 'fail'
+                ? 'Share failed'
+                : 'Share card'}
         </button>
         <button className="btn btn-ghost" onClick={onAgain}>
           Dive again
         </button>
       </div>
+      {stats && stats.plays > 1 && (
+        <p className="fineprint">
+          {stats.plays} dives · best {stats.best.toLocaleString()} m
+        </p>
+      )}
       <p className="fineprint">A new set drops at midnight UTC.</p>
     </section>
   )

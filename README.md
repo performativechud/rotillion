@@ -10,9 +10,12 @@ Daily brainrot rarity game. 7 prompts a day, 25 s each, typed answers. Rarer ans
 - `scripts/build-bank.ts` — combinatorial generator expands entities into prompts. Each prompt stores its accepted-answer map (canonical + aliases → tier). Output: `data/bank.json` (~1,191 prompts ≈ 170 days of unique daily sets, not 100k+).
 - `api/daily.ts` — returns a day's 7 prompts, deterministic from date. `?day=N` replays any past day (1..today); missing or junk falls back to today.
 - `api/answer.ts` — scores a submitted answer. It only accepts names listed on that prompt (exact, or a whole-word partial like `tralalero` for `tralalero tralala`), and returns up to 3 sample answers so the reveal can show the range. Unknown answers score 0 and the player may guess again until the clock runs out.
-- `src/App.tsx` — React UI: title, timer, reveal with ladder character, dive log, share grid.
+- `src/App.tsx` — React UI: title, timer, reveal with ladder character, dive log, share card, streak.
+- Daily sets are a per-day seeded shuffle of the whole bank (`api/daily.ts`), so a day mixes prompt families instead of repeating one template 7 times.
 
 **Note:** this repo is public and the functions read `data/bank.json` from its raw URL, so the answer bank is public too. The answers are not a secret; do not treat the score as an anti-cheat measure.
+
+Streak, best depth and dive count live in `localStorage` (`rotillion:stats`). Archive runs do not count toward the streak. The share button renders a 1080×1080 PNG card in the browser (no image service) and falls back to a download plus copied text where the Web Share API is missing.
 
 ## Rarity ladder
 
