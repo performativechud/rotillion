@@ -41,6 +41,24 @@ describe('scoreAnswer', () => {
   test('scoring does not depend on capitalisation or punctuation', () => {
     expect(scoreAnswer(chars, 'Huggy-Wuggy!')).toBe(60)
   })
+
+  test('one typo still scores', () => {
+    expect(scoreAnswer(chars, 'huggy wugy')).toBe(60)
+    expect(scoreAnswer({ 'bombardiro crocodilo': 60 }, 'bombardiro crocadilo')).toBe(60)
+  })
+
+  test('reordered words still score', () => {
+    expect(scoreAnswer({ 'tung tung tung sahur': 100 }, 'sahur tung tung tung')).toBe(100)
+  })
+
+  test('two typos in a long name still score', () => {
+    expect(scoreAnswer({ 'bombardiro crocodilo': 60 }, 'bombardiro crocodylo')).toBe(60)
+  })
+
+  test('a different word does not score', () => {
+    expect(scoreAnswer({ 'huggy wuggy': 60 }, 'huggy duggy')).toBe(0)
+    expect(scoreAnswer({ 'siren head': 60 }, 'siren hand')).toBe(0)
+  })
 })
 
 describe('normalize copies', () => {

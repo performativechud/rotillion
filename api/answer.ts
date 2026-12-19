@@ -29,20 +29,81 @@ export function normalize(raw: string): string {
     .replace(/^the /, '')
 }
 
+// Levenshtein distance, abandoned once it passes `limit` so a wrong guess is cheap.
+function edit(a: string, b: string, limit: number): number {
+  if (Math.abs(a.length - b.length) > limit) return limit + 1
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]
+    let best = i
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+      if (cur[j] < best) best = cur[j]
+    }
+    if (best > limit) return limit + 1
+    prev = cur
+  }
+  return prev[b.length]
+}
+
+function sameWords(a: string, b: string): boolean {
+  const x = a.split(' ')
+  const y = b.split(' ')
+  if (x.length !== y.length) return false
+  return [...x].sort().join(' ') === [...y].sort().join(' ')
+}
+
+// A word is a typo of another when it is off by one letter and shares its
+// opening letters, so "crocadilo" passes but "duggy" for "wuggy" does not.
+function typo(a: string, b: string): boolean {
+  if (a === b) return true
+  if (a.length < 4 || b.length < 4) return false
+  if (a.length < 7 || b.length < 7) {
+    if (a[0] !== b[0] || a[1] !== b[1]) return false
+  }
+  return edit(a, b, 1) <= 1
+}
+
+function sameWordsWithTypos(a: string, b: string): boolean {
+  const x = a.split(' ')
+  const y = b.split(' ')
+  if (x.length !== y.length) return false
+  const used = new Set<number>()
+  for (const word of x) {
+    let hit = false
+    for (let i = 0; i < y.length; i++) {
+      if (used.has(i)) continue
+      if (typo(word, y[i])) {
+        used.add(i)
+        hit = true
+        break
+      }
+    }
+    if (!hit) return false
+  }
+  return true
+}
+
 // Scores against the prompt's own accepted names only: the prompt's condition
 // is what makes an answer valid, so names from other prompts never count.
+// Within that list it is forgiving: whole words, reordered words, and typos.
 export function scoreAnswer(answers: Record<string, number>, raw: string): number {
   const key = normalize(raw)
   if (!key) return 0
   const exact = answers[key]
   if (exact) return exact
-  // Whole-word partial match, e.g. "tralalero" for "tralalero tralala".
   if (key.length < 4) return 0
   const guess = ` ${key} `
   for (const [name, tier] of Object.entries(answers)) {
     if (name.length < 4) continue
     const full = ` ${name} `
     if (full.includes(guess) || guess.includes(full)) return tier
+    if (sameWords(key, name)) return tier
+  }
+  for (const [name, tier] of Object.entries(answers)) {
+    if (name.length < 4) continue
+    if (sameWordsWithTypos(key, name)) return tier
   }
   return 0
 }

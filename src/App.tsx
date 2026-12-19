@@ -220,8 +220,20 @@ export default function App() {
   }
 
   return (
-    <div className="cave" style={{ ['--depth' as string]: Math.min(depth / 7000, 1) }}>
+    <div className="cave" style={{ ['--depth' as string]: Math.min(depth / 7000, 1), ['--drop' as string]: `${Math.min(depth / 7000, 1) * 460}px` }}>
+      <div className="strata" aria-hidden />
       <div className="stalactites" aria-hidden />
+      {screen !== 'title' && (
+        <div className="gauge" aria-hidden>
+          <div className="gauge-rail">
+            <div className="gauge-fill" style={{ height: `${Math.min(depth / 7000, 1) * 100}%` }} />
+          </div>
+          {[0, 2000, 4000, 6000].map((m) => (
+            <span key={m} className="gauge-mark" style={{ top: `${(m / 7000) * 100}%` }} />
+          ))}
+          <div className="gauge-dot" style={{ top: `${Math.min(depth / 7000, 1) * 100}%` }} />
+        </div>
+      )}
       <main className="frame">
         {screen === 'title' && (
           <section className="title">
@@ -265,7 +277,9 @@ export default function App() {
               <span>
                 {index + 1} / {prompts.length}
               </span>
-              <span className="depth-readout">{depth} m</span>
+              <span className="depth-readout" key={depth}>
+                {depth} m
+              </span>
             </header>
             <DepthBar depth={depth} />
             <PromptCard

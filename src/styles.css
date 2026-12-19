@@ -70,6 +70,70 @@ body {
   opacity: 0.85;
 }
 
+/* rock strata: drift upward as the cave gets deeper */
+.strata {
+  position: absolute;
+  inset: -60% -10%;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(82, 124, 184, 0.34) 0 2px,
+      transparent 2px 120px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      rgba(12, 22, 40, 0.75) 0 58px,
+      transparent 58px 120px
+    );
+  transform: translateY(calc(var(--drop, 0px) * -1));
+  transition: transform 1.1s cubic-bezier(0.22, 0.75, 0.2, 1);
+}
+
+/* depth gauge */
+.gauge {
+  position: fixed;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 46vh;
+  z-index: 2;
+}
+.gauge-rail {
+  position: absolute;
+  right: 5px;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: rgba(34, 56, 92, 0.9);
+}
+.gauge-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  background: var(--cyan);
+  transition: height 0.9s cubic-bezier(0.22, 0.75, 0.2, 1);
+}
+.gauge-mark {
+  position: absolute;
+  right: 0;
+  width: 8px;
+  height: 2px;
+  background: var(--line);
+}
+.gauge-dot {
+  position: absolute;
+  right: -1px;
+  width: 9px;
+  height: 9px;
+  margin-top: -4px;
+  background: var(--gold);
+  box-shadow: 0 0 8px rgba(255, 206, 84, 0.7);
+  transition: top 0.9s cubic-bezier(0.22, 0.75, 0.2, 1);
+}
+
 .frame {
   position: relative;
   z-index: 1;
@@ -198,6 +262,25 @@ body {
 .depth-readout {
   color: var(--cyan);
   font-variant-numeric: tabular-nums;
+  animation: tick 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes tick {
+  from {
+    transform: translateY(-8px);
+    opacity: 0.35;
+  }
+}
+
+/* each new prompt rises out of the floor */
+.prompt,
+.reveal {
+  animation: sink 0.42s cubic-bezier(0.22, 0.75, 0.2, 1) both;
+}
+@keyframes sink {
+  from {
+    transform: translateY(26px);
+    opacity: 0;
+  }
 }
 .depthbar {
   height: 10px;
@@ -328,16 +411,9 @@ input:focus {
   gap: 12px;
   text-align: center;
   padding: 24px 16px;
-  animation: rise 0.2s steps(3) both;
 }
 .reveal-hit {
   border-color: var(--cyan);
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
 }
 .miss {
   color: var(--muted);
