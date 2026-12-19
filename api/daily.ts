@@ -35,7 +35,7 @@ function seeded(seed: number) {
 // The bank is generated in template families, so taking 7 in a row repeats the
 // same prompt shape all day. Shuffle by day instead and the set looks mixed.
 // Prompts also avoid sharing an answer, so one name never pays twice in a run.
-function pick(rows: Row[], day: number): Row[] {
+export function pick(rows: Row[], day: number): Row[] {
   const rand = seeded(day * 2654435761)
   const idx = rows.map((_, i) => i)
   for (let i = idx.length - 1; i > 0; i--) {
